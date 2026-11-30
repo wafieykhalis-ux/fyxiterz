@@ -16,6 +16,7 @@
   var state = { discount: null, submitting: false, payment_method: null, payment_mode: "gateway", settings: null };
   var linesEl = document.getElementById("cart-lines");
   var alertEl = document.getElementById("checkout-alert");
+  var whatsappError = "Sila masukkan nombor WhatsApp yang sah.";
 
   function showAlert(msg) {
     alertEl.textContent = msg;
@@ -24,6 +25,16 @@
   function hideAlert() {
     alertEl.classList.add("alert--hidden");
   }
+  function isValidWhatsApp(value) {
+    var phone = String(value || "").trim();
+    if (!/^[+\d().\-\s]+$/.test(phone)) return false;
+    var digits = phone.replace(/\D/g, "");
+    return digits.length >= 8 && digits.length <= 15;
+  }
+
+  document.getElementById("c-wa").addEventListener("input", function () {
+    if (alertEl.textContent === whatsappError && isValidWhatsApp(this.value)) hideAlert();
+  });
 
   /* ------------------------------------------------------------------ render */
   function renderLines() {
@@ -37,7 +48,7 @@
     linesEl.innerHTML = items
       .map(function (i, idx) {
         return (
-          '<div class="cart-line">' +
+          '<div class="cart-line" data-idx="' + idx + '">' +
           '<div class="cart-line__thumb"><img src="' + (i.image || "") + '" alt=""/></div>' +
           '<div class="cart-line__info"><div class="cart-line__name">' + FYX_UI.esc(i.product_name) + "</div>" +
           '<div class="cart-line__sub">' + (i.variant_name ? FYX_UI.esc(i.variant_name) + " • " : "") + FYX_UI.money(i.unit_price) + "</div></div>" +
@@ -66,6 +77,7 @@
       b.addEventListener("click", function () {
         var idx = parseInt(b.parentNode.getAttribute("data-idx"), 10);
         var it = FYX_UI.cart.list()[idx];
+        if (!it) return;
         FYX_UI.cart.remove(it.product_id, it.variant_id);
         state.discount = null;
         renderLines();
@@ -236,7 +248,7 @@
     if (!items.length) return showAlert("Bakul anda kosong.");
     if (name.length < 2) return showAlert("Sila masukkan nama penuh.");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showAlert("Sila masukkan email yang sah.");
-    if (!/^[0-9+\-\s]{8,}$/.test(wa)) return showAlert("Sila masukkan nombor WhatsApp yang sah.");
+    if (!isValidWhatsApp(wa)) return showAlert(whatsappError);
 
     state.submitting = true;
     this.disabled = true;
@@ -322,7 +334,7 @@
         "</div>" +
       "</div>";
 
-    var wa = String(C.WHATSAPP || "").replace(/[^0-9]/g, "");
+    var wa = String((state.settings && state.settings.whatsapp) || C.WHATSAPP || "").replace(/[^0-9]/g, "");
     var msg =
       "Saya sudah buat pembayaran untuk pesanan " + order.order_code +
       " (" + FYX_UI.money(order.total) + ")" + (buyerName ? " atas nama " + buyerName : "") +
