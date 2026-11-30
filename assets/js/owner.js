@@ -597,7 +597,7 @@
           ["payment_qr_url", val("w-qrurl")], ["payment_instructions", steps],
           ["footer_tagline", val("w-tag")],
         ].map(function (kv) { return { key: kv[0], value: { v: kv[1] } }; });
-        FYX.rest.insert("website_settings", rows, { upsert: true })
+        FYX.rest.insert("website_settings", rows, { upsert: true, onConflict: "key" })
           .then(function () { D.toast("Tetapan disimpan.", "ok"); })
           .catch(function (e) { D.toast(e.message, "err"); });
       });

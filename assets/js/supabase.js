@@ -109,7 +109,10 @@ window.FYX = (function () {
     if (opts && opts.upsert) prefer += ",resolution=merge-duplicates";
     var h = authHeaders();
     h.Prefer = prefer;
-    return fetch(BASE + "/rest/v1/" + table, {
+    var query = opts && opts.onConflict
+      ? "?on_conflict=" + encodeURIComponent(opts.onConflict)
+      : "";
+    return fetch(BASE + "/rest/v1/" + table + query, {
       method: "POST",
       headers: h,
       body: JSON.stringify(rows),
