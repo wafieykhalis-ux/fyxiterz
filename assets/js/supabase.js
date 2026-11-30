@@ -76,7 +76,27 @@ window.FYX = (function () {
     return session && session.access_token ? session.access_token : KEY;
   }
 
+  function tokenExpired(token) {
+    try {
+      var payload = token.split(".")[1];
+      if (!payload) return false;
+      var claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+      return typeof claims.exp === "number" && claims.exp * 1000 <= Date.now() + 30000;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function authHeaders() {
+    if (
+      session &&
+      session.access_token &&
+      ((session.expires_at && session.expires_at <= Date.now() + 30000) ||
+        tokenExpired(session.access_token))
+    ) {
+      persistSession(null);
+    }
+
     var h = {
       apikey: KEY,
       "Content-Type": "application/json",
