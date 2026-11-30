@@ -112,7 +112,7 @@ recommended provider:
 
 ```bash
 supabase secrets set \
-  PUBLIC_SITE_URL="https://fyxiterz.my.id" \
+  PUBLIC_SITE_URL="https://wafieykhalis-ux.github.io/fyxiterz" \
   PAYMENT_PROVIDER="chip" \
   CHIP_SECRET_KEY="..." CHIP_BRAND_ID="..." \
   CHIP_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----"
@@ -121,7 +121,7 @@ supabase secrets set \
 ToyyibPay alternative (FPX / card only — **no TNG eWallet**):
 ```bash
 supabase secrets set \
-  PUBLIC_SITE_URL="https://fyxiterz.my.id" \
+  PUBLIC_SITE_URL="https://wafieykhalis-ux.github.io/fyxiterz" \
   PAYMENT_PROVIDER="toyyibpay" \
   TOYYIBPAY_SECRET_KEY="..." TOYYIBPAY_CATEGORY_CODE="..."
 ```
