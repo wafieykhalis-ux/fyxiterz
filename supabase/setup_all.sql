@@ -1,6 +1,6 @@
 -- =============================================================================
 -- FYXITERZ — setup_all.sql
--- ONE-PASTE setup: runs every migration in order (0000 -> 0009).
+-- ONE-PASTE setup: runs every migration in order (0000 -> 0010).
 -- Paste this whole file into the Supabase SQL Editor and press Run.
 --
 --   0000_preflight  move aside any clashing tables left over from testing
@@ -12,6 +12,7 @@
 --   0006_payment_settings QR / payment settings keys
 --   0007_grants     explicit anon / authenticated / service_role privileges
 --   0009_storage    public "product-images" bucket + staff upload policies
+--   0010_fixes      close profiles role-escalation hole; allow 'refunded' status
 --
 -- Note: 0008_repair_legacy_profiles.sql is NOT part of this file. It is a
 -- one-time repair for a project that was set up earlier with the old
@@ -211,7 +212,7 @@ create table if not exists public.orders (
   total             numeric(12,2) not null default 0,
   discount_code     text,
   status            text not null default 'pending'
-                      check (status in ('pending','paid','processing','completed','cancelled','expired','failed')),
+                      check (status in ('pending','paid','processing','completed','cancelled','expired','failed','refunded')),
   payment_status    text not null default 'unpaid'
                       check (payment_status in ('unpaid','pending','paid','failed','expired','refunded')),
   reseller_id       uuid references public.profiles(id) on delete set null,
@@ -1459,3 +1460,36 @@ drop policy if exists product_images_staff_delete on storage.objects;
 create policy product_images_staff_delete on storage.objects
   for delete to authenticated
   using (bucket_id = 'product-images' and public.is_staff());
+
+-- >>>>>>>>>>>>>>>>>>>>  0010_fixes.sql  <<<<<<<<<<<<<<<<<<<<
+-- =============================================================================
+-- FYXITERZ — 0010_fixes.sql
+-- Close the profiles role-escalation hole and allow the 'refunded' status.
+-- =============================================================================
+
+-- Bug #2 (SECURITY): restrict which profile columns a user may write directly.
+revoke update on public.profiles from authenticated;
+grant update (full_name, phone, avatar_url) on public.profiles to authenticated;
+
+-- Bug #3: rebuild orders.status check to match the Edge Function statuses.
+do $$
+declare
+  c record;
+begin
+  for c in
+    select conname
+      from pg_constraint
+     where conrelid = 'public.orders'::regclass
+       and contype = 'c'
+       and pg_get_constraintdef(oid) like 'CHECK ((status = ANY%'
+  loop
+    execute format('alter table public.orders drop constraint %I', c.conname);
+  end loop;
+end $$;
+
+alter table public.orders
+  add constraint orders_status_check
+  check (status in (
+    'pending','paid','processing','completed',
+    'cancelled','expired','failed','refunded'
+  ));

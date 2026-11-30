@@ -106,6 +106,15 @@ Deno.serve(async (req) => {
       .order('sales_count', { ascending: false })
       .limit(5);
 
+    // --- Low-stock watchlist (drives the "Amaran Stok Rendah" panel) ----------
+    const { data: lowStockList } = await admin
+      .from('products')
+      .select('id, name, sku, stock')
+      .eq('is_active', true)
+      .lte('stock', LOW_STOCK_THRESHOLD)
+      .order('stock', { ascending: true })
+      .limit(20);
+
     // --- Revenue by category --------------------------------------------------
     let revenueByCategory: Array<{ category: string; revenue: number }> = [];
     try {
@@ -135,6 +144,7 @@ Deno.serve(async (req) => {
       total_resellers: totalResellers,
       total_products: totalProducts,
       low_stock_products: lowStockProducts,
+      low_stock_list: lowStockList ?? [],
       recent_orders: recentOrders ?? [],
       sales_by_day: salesByDay,
       top_products: topProducts ?? [],

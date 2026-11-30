@@ -110,7 +110,7 @@ create table if not exists public.orders (
   total             numeric(12,2) not null default 0,
   discount_code     text,
   status            text not null default 'pending'
-                      check (status in ('pending','paid','processing','completed','cancelled','expired','failed')),
+                      check (status in ('pending','paid','processing','completed','cancelled','expired','failed','refunded')),
   payment_status    text not null default 'unpaid'
                       check (payment_status in ('unpaid','pending','paid','failed','expired','refunded')),
   reseller_id       uuid references public.profiles(id) on delete set null,

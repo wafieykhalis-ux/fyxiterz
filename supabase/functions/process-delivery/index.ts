@@ -38,31 +38,6 @@ interface ProductRow {
   auto_delivery: boolean;
 }
 
-/** Deterministic demo key, clearly labelled as auto-generated. */
-async function generateContent(
-  orderCode: string,
-  productName: string,
-  variantName: string | null,
-  index: number,
-): Promise<string> {
-  const seed = `${orderCode}|${productName}|${variantName ?? '-'}|${index}`;
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(seed));
-  const hex = Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-    .slice(0, 24)
-    .toUpperCase();
-  const label = variantName ? `${productName} - ${variantName}` : productName;
-  return [
-    '[AUTO-DELIVERY · DEMO KEY — auto-generated placeholder]',
-    `Product : ${label}`,
-    `Order   : ${orderCode}`,
-    `Key     : FYX-${hex}`,
-    '',
-    'Replace with real delivery content from your supplier/stock integration.',
-  ].join('\n');
-}
-
 Deno.serve(async (req) => {
   const preflight = handleOptions(req);
   if (preflight) return preflight;
@@ -135,43 +110,17 @@ Deno.serve(async (req) => {
       (existing ?? []).filter((d) => d.status === 'sent').map((d) => d.order_item_id as string),
     );
 
-    const now = new Date().toISOString();
-    const receipientEmail = typedOrder.customer_email;
     let delivered = 0;
     let skipped = 0;
-    const results: Array<Record<string, unknown>> = [];
 
-    for (let i = 0; i < orderItems.length; i++) {
-      const item = orderItems[i];
+    // This function NEVER fabricates delivery content. Real keys/content are
+    // supplied by staff (staffSaveDeliveries) or an external stock integration;
+    // an auto-delivery item without genuine content is left untouched so staff
+    // can fulfil it manually instead of a placeholder being sent to the buyer.
+    for (const item of orderItems) {
       const product = item.product_id ? productMap.get(item.product_id) : undefined;
       if (!product?.auto_delivery) continue;
-
-      if (deliveredItemIds.has(item.id)) {
-        skipped++;
-        continue;
-      }
-
-      const content = await generateContent(
-        typedOrder.order_code,
-        item.product_name ?? product.name,
-        item.variant_name,
-        i,
-      );
-
-      const { error: insErr } = await admin.from('deliveries').insert({
-        order_id: typedOrder.id,
-        order_item_id: item.id,
-        delivered_content: content,
-        delivery_type: 'auto',
-        status: 'sent',
-        sent_at: now,
-        sent_to: receipientEmail,
-      });
-      if (!insErr) {
-        delivered++;
-        deliveredItemIds.add(item.id);
-        results.push({ order_item_id: item.id, status: 'sent' });
-      }
+      skipped++;
     }
 
     // Move the order through 'processing' -> 'completed' once all auto items sent.
@@ -215,7 +164,6 @@ Deno.serve(async (req) => {
       delivered,
       skipped,
       status: finalStatus,
-      deliveries: results,
     });
   } catch (err) {
     return serverError(err instanceof Error ? err.message : 'Unexpected error');
