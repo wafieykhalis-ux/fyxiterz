@@ -852,7 +852,7 @@ window.FYX = (function () {
     if (configured)
       return restGet(
         "reseller_accounts",
-        "select=*,profile:profiles(id,email,full_name),reseller_prices(price,product_id,variant_id)&order=created_at.desc"
+        "select=*,profile:profiles!reseller_accounts_profile_id_fkey(id,email,full_name),reseller_prices(price,product_id,variant_id)&order=created_at.desc"
       );
     return Promise.resolve([
       {
