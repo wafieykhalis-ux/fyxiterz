@@ -324,6 +324,7 @@
   function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; }
   function chk(id) { var e = document.getElementById(id); return e ? e.checked : false; }
   function slugify(s) { return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function isValidEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim()); }
 
   /* ------------------------------------------------------------- categories */
   sections.categories = function (el) {
@@ -428,6 +429,7 @@
     document.getElementById("s-save").addEventListener("click", function () {
       var payload = { full_name: val("s-name"), email: val("s-email"), password: val("s-pass"), role: val("s-role"), phone: val("s-phone") };
       if (!payload.email || !payload.password) return D.toast("Email & kata laluan diperlukan.", "err");
+      if (!isValidEmail(payload.email)) return D.toast("Email tidak sah. Pastikan ada simbol @ contoh: nama@gmail.com", "err");
       S.createStaff(payload).then(function () { D.toast("Akaun staf dicipta.", "ok"); D.closeModal(); D.go("staff"); })
         .catch(function (e) { D.toast(e.message, "err"); });
     });
