@@ -110,9 +110,12 @@ window.FYX_UI = (function () {
       navLink("products.html", "box", "Semua Produk", active === "products") +
       navLink("track-order.html", "pin", "Track Pesanan", active === "track") +
       "</nav></div>" +
+      '<div class="site-header__right">' +
       '<div class="search-desktop">' +
       '<div class="search-field">' + icon("search", 15) +
       '<input id="nav-search" type="text" placeholder="Cari game..." autocomplete="off"/></div>' +
+      "</div>" +
+      cartButton() +
       "</div></div>" +
       '<div class="header-divider"></div>';
 
@@ -148,13 +151,24 @@ window.FYX_UI = (function () {
     );
   }
 
+  function cartButton() {
+    return (
+      '<button class="cart-btn" id="cart-btn" type="button" aria-label="Buka bakul">' +
+      icon("cart", 20) +
+      '<span class="cart-btn__count is-empty" data-cart-count>0</span></button>'
+    );
+  }
+
   function renderBottomNav(active) {
     var wrap = document.createElement("nav");
     wrap.className = "bottom-nav";
     wrap.innerHTML =
       bnav("index.html", "home", "Home", active === "home") +
       bnav("products.html", "grid", "Produk", active === "products") +
-      bnav("track-order.html", "pin", "Pesanan", active === "track");
+      bnav("track-order.html", "pin", "Pesanan", active === "track") +
+      '<button class="bottom-nav__btn" id="cart-btn-m" type="button">' +
+      icon("cart", 20) + '<span>Bakul</span>' +
+      '<span class="cart-btn__count is-empty" data-cart-count>0</span></button>';
     document.body.appendChild(wrap);
   }
 
@@ -288,6 +302,128 @@ window.FYX_UI = (function () {
     saveCart([]);
   }
 
+  /* ------------------------------------------------------ cart drawer (UI) */
+  function updateCartCount() {
+    var n = cartCount();
+    document.querySelectorAll("[data-cart-count]").forEach(function (el) {
+      el.textContent = n > 99 ? "99+" : String(n);
+      el.classList.toggle("is-empty", n === 0);
+    });
+  }
+
+  function cartDrawerBody() {
+    var items = cart();
+    if (!items.length) {
+      return (
+        '<div class="empty cart-drawer__empty">' + icon("cart", 36) +
+        "<p>Bakul anda kosong.</p>" +
+        '<a class="btn btn--primary" href="products.html">Lihat Produk</a></div>'
+      );
+    }
+    return items
+      .map(function (i, idx) {
+        return (
+          '<div class="cart-line">' +
+          '<div class="cart-line__thumb"><img src="' + esc(i.image || "") + '" alt="" loading="lazy"/></div>' +
+          '<div class="cart-line__info"><div class="cart-line__name">' + esc(i.product_name) + "</div>" +
+          '<div class="cart-line__sub">' + (i.variant_name ? esc(i.variant_name) + " • " : "") + money(i.unit_price) + "</div></div>" +
+          '<div class="qty"><button data-act="dec" data-idx="' + idx + '" aria-label="Kurang">−</button>' +
+          "<span>" + (i.quantity || 1) + "</span>" +
+          '<button data-act="inc" data-idx="' + idx + '" aria-label="Tambah">+</button></div>' +
+          '<button class="icon-btn" data-act="rm" data-idx="' + idx + '" aria-label="Buang">' + icon("trash", 16) + "</button>" +
+          "</div>"
+        );
+      })
+      .join("");
+  }
+
+  function renderCartDrawerBody() {
+    var body = document.getElementById("cart-drawer-body");
+    var foot = document.getElementById("cart-drawer-foot");
+    if (!body) return;
+    var items = cart();
+    body.innerHTML = cartDrawerBody();
+    if (foot) {
+      if (items.length) {
+        foot.innerHTML =
+          '<div class="cart-drawer__total"><span>Subtotal</span><b>' + money(cartSubtotal()) + "</b></div>" +
+          '<a class="btn btn--primary btn--block btn--lg" href="checkout.html">Ke Checkout</a>';
+        foot.style.display = "";
+      } else {
+        foot.style.display = "none";
+      }
+    }
+    body.querySelectorAll('[data-act="inc"],[data-act="dec"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        var idx = parseInt(b.getAttribute("data-idx"), 10);
+        var it = cart()[idx];
+        if (!it) return;
+        var q = (it.quantity || 1) + (b.getAttribute("data-act") === "inc" ? 1 : -1);
+        if (q < 1) return;
+        setQty(it.product_id, it.variant_id, q);
+        renderCartDrawerBody();
+      });
+    });
+    body.querySelectorAll('[data-act="rm"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        var idx = parseInt(b.getAttribute("data-idx"), 10);
+        var it = cart()[idx];
+        if (!it) return;
+        removeFromCart(it.product_id, it.variant_id);
+        renderCartDrawerBody();
+      });
+    });
+  }
+
+  function openCart() {
+    renderCartDrawerBody();
+    var d = document.getElementById("cart-drawer");
+    if (d) d.classList.add("is-open");
+    document.documentElement.style.overflow = "hidden";
+  }
+
+  function closeCart() {
+    var d = document.getElementById("cart-drawer");
+    if (d) d.classList.remove("is-open");
+    document.documentElement.style.overflow = "";
+  }
+
+  function renderCartDrawer() {
+    if (document.getElementById("cart-drawer")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "cart-drawer";
+    wrap.id = "cart-drawer";
+    wrap.innerHTML =
+      '<div class="cart-drawer__overlay" data-close></div>' +
+      '<aside class="cart-drawer__panel" role="dialog" aria-label="Bakul">' +
+      '<div class="cart-drawer__head"><h2 class="cart-drawer__title">BAKUL ANDA</h2>' +
+      '<button class="icon-btn" data-close type="button" aria-label="Tutup">' + icon("x", 18) + "</button></div>" +
+      '<div class="cart-drawer__body" id="cart-drawer-body"></div>' +
+      '<div class="cart-drawer__foot" id="cart-drawer-foot"></div>' +
+      "</aside>";
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", function (e) {
+      if (e.target.closest("[data-close]")) closeCart();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeCart();
+    });
+  }
+
+  /* ------------------------------------------------- floating WhatsApp (UI) */
+  function renderWaFloat() {
+    if (!C.WHATSAPP || document.querySelector(".wa-float")) return;
+    var a = document.createElement("a");
+    a.className = "wa-float";
+    a.href = "https://wa.me/" + encodeURIComponent(C.WHATSAPP) +
+      "?text=" + encodeURIComponent("Hai " + (C.SITE_NAME || "") + ", saya nak tanya tentang produk.");
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.setAttribute("aria-label", "Chat WhatsApp");
+    a.innerHTML = icon("wa", 26);
+    document.body.appendChild(a);
+  }
+
   /* ------------------------------------------------------------------- toast */
   function toast(msg, type) {
     var wrap = document.querySelector(".toast-wrap");
@@ -313,7 +449,25 @@ window.FYX_UI = (function () {
     renderHeader(opts.active);
     renderFooter();
     renderBottomNav(opts.active);
+    renderCartDrawer();
+    renderWaFloat();
+    updateCartCount();
     renderConfigBanner();
+
+    document.querySelectorAll("#cart-btn, #cart-btn-m").forEach(function (b) {
+      b.addEventListener("click", openCart);
+    });
+    document.addEventListener("fyx:cart", function () {
+      updateCartCount();
+      renderCartDrawerBody();
+    });
+
+    // hydrate any static <span data-icon="zap">Label</span> placeholders
+    document.querySelectorAll("[data-icon]").forEach(function (el) {
+      if (el.getAttribute("data-icon-done")) return;
+      el.setAttribute("data-icon-done", "1");
+      el.innerHTML = icon(el.getAttribute("data-icon"), 15) + "<span>" + esc(el.textContent) + "</span>";
+    });
   }
 
   return {

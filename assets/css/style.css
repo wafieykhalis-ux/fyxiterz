@@ -223,6 +223,165 @@ h4 {
   background: linear-gradient(to right, var(--accent) 20%, #e5e7eb 20%, #e5e7eb 100%);
 }
 
+/* header right cluster (search + cart) */
+.site-header__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cart-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--dark-text);
+  background: rgba(2, 6, 23, 0.04);
+  border: 1px solid #e5e7eb;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.cart-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.cart-btn__count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.cart-btn__count.is-empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ cart drawer */
+.cart-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: none;
+}
+
+.cart-drawer.is-open {
+  display: block;
+}
+
+.cart-drawer__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  animation: fade-in 0.2s ease;
+}
+
+.cart-drawer__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 100%;
+  max-width: 400px;
+  background: var(--card-2);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  animation: drawer-in 0.25s ease;
+}
+
+.cart-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cart-drawer__title {
+  font-family: var(--font-head);
+  font-size: 22px;
+  letter-spacing: 0.8px;
+}
+
+.cart-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 18px;
+}
+
+.cart-drawer__empty {
+  padding: 40px 0;
+}
+
+.cart-drawer__foot {
+  padding: 16px 18px;
+  border-top: 1px solid var(--line);
+  background: #0b1220;
+}
+
+.cart-drawer__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.cart-drawer__total b {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------------------------------------------------- floating WhatsApp */
+.wa-float {
+  position: fixed;
+  right: 16px;
+  bottom: 20px;
+  z-index: 98;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 24px rgba(37, 211, 102, 0.4);
+  transition: transform 0.15s;
+}
+
+.wa-float:hover {
+  transform: scale(1.06);
+}
+
+@media (max-width: 767px) {
+  .wa-float { bottom: 78px; }
+}
+
 /* --------------------------------------------------- mobile search + ticker */
 .search-mobile {
   display: none;
@@ -708,6 +867,40 @@ main {
   padding: 0 12px;
   font-size: 12px;
   border-radius: 8px;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-row .btn {
+  flex: 1 1 auto;
+}
+
+/* hero trust badges */
+.hero__trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.trust-item svg {
+  color: var(--accent);
+  flex: 0 0 auto;
 }
 
 /* ============================================================ product detail */
@@ -1463,6 +1656,17 @@ button.variant:hover:not(.is-selected) {
   font-weight: 600;
 }
 
+.bottom-nav__btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  color: var(--dark-faint);
+  min-width: 64px;
+}
+
 /* ================================================================= footer */
 .site-footer {
   background: var(--footer-bg);
@@ -1577,6 +1781,7 @@ button.variant:hover:not(.is-selected) {
   .bottom-nav { display: flex !important; }
   body { padding-bottom: 64px; }
   .ticker-wrap-desktop { display: none; }
+  .toast-wrap { bottom: 142px; }
 }
 
 @media (min-width: 768px) {

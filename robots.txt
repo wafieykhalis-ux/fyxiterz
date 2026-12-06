@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Staff / transactional pages should not be indexed
+Disallow: /staff-login.html
+Disallow: /owner.html
+Disallow: /admin.html
+Disallow: /reseller.html
+Disallow: /checkout.html
+
+Sitemap: https://wafieykhalis-ux.github.io/fyxiterz/sitemap.xml
