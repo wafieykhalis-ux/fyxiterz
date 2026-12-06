@@ -270,7 +270,10 @@ window.FYX_DASH = (function () {
   function statCard(label, value, iconName, cls) {
     return (
       '<div class="stat ' + (cls || "") + '">' +
-      '<div class="stat__label">' + (iconName ? icon(iconName) : "") + esc(label) + "</div>" +
+      '<div class="stat__top">' +
+      '<div class="stat__label">' + esc(label) + "</div>" +
+      (iconName ? '<span class="stat__icon">' + icon(iconName) + "</span>" : "") +
+      "</div>" +
       '<div class="stat__value">' + value + "</div></div>"
     );
   }

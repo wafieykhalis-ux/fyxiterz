@@ -34,6 +34,13 @@
     el.insertAdjacentHTML("beforeend", D.spinner());
     S.getStats()
       .then(function (s) {
+        var p = D.getProfile() || {};
+        var name = String(p.full_name || p.email || "Pemilik").split(" ")[0];
+        var today = "";
+        try {
+          today = new Date().toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        } catch (e) { today = ""; }
+
         var cards =
           D.statCard("Jumlah Jualan", D.money(s.total_sales), "card", "stat--accent") +
           D.statCard("Jumlah Pesanan", s.total_orders, "cart") +
@@ -53,9 +60,12 @@
         ];
 
         var topRows = (s.top_products || []).map(function (p, i) {
+          var rank = i + 1;
           return (
-            '<div class="summary-row"><span>' + (i + 1) + ". " + D.esc(p.name) + "</span><b>" +
-            (p.sales_count || 0) + " terjual</b></div>"
+            '<div class="lead-row">' +
+            '<span class="lead-rank lead-rank--' + (rank <= 3 ? rank : "n") + '">' + rank + "</span>" +
+            '<span class="lead-name">' + D.esc(p.name) + "</span>" +
+            '<b class="lead-val">' + (p.sales_count || 0) + " terjual</b></div>"
           );
         }).join("");
 
@@ -64,14 +74,23 @@
         (s.sales_by_day || []).forEach(function (d) {
           var pct = Math.round((d.total / max) * 100);
           bars +=
-            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
-            '<span style="font-size:11px;color:var(--db-faint);width:76px">' + D.esc(d.day) + "</span>" +
-            '<span style="flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden">' +
-            '<span style="display:block;height:100%;width:' + pct + '%;background:var(--db-accent)"></span></span>' +
-            '<span style="font-size:11px;color:#fff;width:72px;text-align:right">' + D.money(d.total) + "</span></div>";
+            '<div class="bar-row">' +
+            '<span class="bar-label">' + D.esc(d.day) + "</span>" +
+            '<span class="bar-track"><span class="bar-fill" style="width:' + pct + '%"></span></span>' +
+            '<span class="bar-val">' + D.money(d.total) + "</span></div>";
         });
 
         el.innerHTML +=
+          '<div class="db-hero">' +
+          '<div>' +
+          '<div class="db-hero__eyebrow">Owner Console</div>' +
+          '<h2 class="db-hero__title">Selamat kembali, ' + D.esc(name) + "</h2>" +
+          '<p class="db-hero__sub">' + D.esc(today) + " • Ringkasan prestasi kedai anda.</p>" +
+          "</div>" +
+          '<div class="db-hero__actions">' +
+          '<button class="btn btn--ghost btn--sm" data-goto="orders">Lihat Pesanan</button>' +
+          '<button class="btn btn--primary btn--sm" data-goto="products">Urus Produk</button>' +
+          "</div></div>" +
           '<div class="stat-grid">' + cards + "</div>" +
           '<div class="grid-2">' +
           '<div class="panel"><div class="panel__head"><div class="panel__title">Pesanan Terkini</div>' +

@@ -480,11 +480,26 @@ main {
 }
 
 .section__title {
+  position: relative;
+  padding-left: 15px;
   font-family: var(--font-head);
   font-size: 22px;
   letter-spacing: 0.8px;
   color: #fff;
   line-height: 1.1;
+}
+
+.section__title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 20px;
+  border-radius: 3px;
+  background: linear-gradient(var(--accent), var(--accent-2));
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.6);
 }
 
 .section__title .accent {
@@ -627,9 +642,43 @@ main {
 }
 
 .pcard:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow);
-  border-color: rgba(255, 255, 255, 0.16);
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px rgba(220, 38, 38, 0.16);
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+/* animated glow ring on hover */
+.pcard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0);
+  transition: box-shadow 0.25s;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pcard:hover::after {
+  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.55);
+}
+
+/* light sweep across the artwork on hover */
+.pcard__media::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+
+.pcard:hover .pcard__media::after {
+  left: 140%;
 }
 
 .pcard__media {
@@ -763,10 +812,13 @@ main {
 
 /* ================================================================== hero */
 .hero {
-  background: linear-gradient(135deg, #0b1220 0%, #020617 60%);
+  background:
+    radial-gradient(120% 150% at 88% -10%, rgba(220, 38, 38, 0.3), transparent 56%),
+    radial-gradient(90% 120% at 0% 0%, rgba(56, 189, 248, 0.1), transparent 45%),
+    linear-gradient(135deg, #0b1220 0%, #020617 62%);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 22px 20px;
+  border-radius: 20px;
+  padding: 26px 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -774,30 +826,85 @@ main {
   position: relative;
 }
 
-.hero::after {
+/* fine grid texture, fading out toward the bottom */
+.hero::before {
   content: "";
   position: absolute;
-  right: -60px;
-  top: -60px;
-  width: 220px;
-  height: 220px;
-  background: radial-gradient(circle, rgba(220, 38, 38, 0.35), transparent 65%);
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 34px 34px;
+  -webkit-mask-image: radial-gradient(120% 95% at 82% 0%, #000 18%, transparent 74%);
+  mask-image: radial-gradient(120% 95% at 82% 0%, #000 18%, transparent 74%);
   pointer-events: none;
 }
 
+/* soft, slowly drifting red glow */
+.hero::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -80px;
+  width: 290px;
+  height: 290px;
+  background: radial-gradient(circle, rgba(220, 38, 38, 0.45), transparent 62%);
+  filter: blur(6px);
+  pointer-events: none;
+  animation: hero-float 9s ease-in-out infinite;
+}
+
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes hero-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-16px, 14px, 0) scale(1.08); }
+}
+
 .hero__tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: var(--accent);
+  color: #fff;
+  background: rgba(220, 38, 38, 0.16);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.hero__tag::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6);
+  animation: pulse 1.8s infinite;
+  flex: 0 0 auto;
 }
 
 .hero__title {
   font-family: var(--font-head);
-  font-size: 34px;
+  font-size: 40px;
   letter-spacing: 1px;
-  line-height: 1.05;
+  line-height: 1.02;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.5);
+}
+
+.hero__accent {
+  background: linear-gradient(92deg, #ff6b6b, var(--accent) 46%, #ff9a9a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 .hero__desc {
@@ -811,6 +918,10 @@ main {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 4px;
+}
+
+.hero__actions .btn--primary {
+  box-shadow: 0 10px 26px rgba(220, 38, 38, 0.32);
 }
 
 /* ================================================================= buttons */
@@ -830,12 +941,31 @@ main {
 }
 
 .btn--primary {
+  position: relative;
+  overflow: hidden;
   background: var(--accent);
   color: #fff;
 }
 
+.btn--primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
 .btn--primary:hover {
   background: var(--accent-2);
+}
+
+.btn--primary:hover::after {
+  left: 150%;
 }
 
 .btn--ghost {
@@ -883,22 +1013,28 @@ main {
 .hero__trust {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 18px;
+  gap: 10px;
   margin-top: 6px;
-  padding-top: 14px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 
 .trust-item {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--muted);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 13px;
 }
 
 .trust-item svg {
+  width: 16px;
+  height: 16px;
   color: var(--accent);
   flex: 0 0 auto;
 }
@@ -1799,8 +1935,8 @@ button.variant:hover:not(.is-selected) {
 }
 
 @media (min-width: 768px) {
-  .hero { padding: 30px 28px; }
-  .hero__title { font-size: 46px; }
+  .hero { padding: 38px 36px; }
+  .hero__title { font-size: 54px; }
   .page-title { font-size: 42px; }
   .pdp__title { font-size: 48px; }
 }
