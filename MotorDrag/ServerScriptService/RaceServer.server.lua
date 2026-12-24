@@ -26,6 +26,36 @@ local racers  = {}    -- peserta balapan yang sedang berjalan
 local phase   = "idle"   -- "idle" | "countdown" | "racing"
 
 -- =========================================================
+-- LAMPU START (christmas tree) — dibuat oleh TrackBuilder
+-- =========================================================
+local trackFolder = workspace:WaitForChild("MotorDragTrack", 20)
+local startLights = trackFolder and trackFolder:WaitForChild("StartLights", 10)
+
+local RED_ON   = Color3.fromRGB(255, 60, 40)
+local GREEN_ON = Color3.fromRGB(60, 255, 90)
+local BULB_OFF = Color3.fromRGB(35, 38, 45)
+
+local function setBulb(bulb, on, onColor)
+	if not bulb then return end
+	if on then
+		bulb.Color = onColor
+		bulb.Material = Enum.Material.Neon
+	else
+		bulb.Color = BULB_OFF
+		bulb.Material = Enum.Material.SmoothPlastic
+	end
+end
+
+-- reds = berapa lampu merah menyala, greenOn = lampu hijau
+local function setTree(reds, greenOn)
+	if not startLights then return end
+	for i = 1, 3 do
+		setBulb(startLights:FindFirstChild("Red" .. i), i <= reds, RED_ON)
+	end
+	setBulb(startLights:FindFirstChild("Green"), greenOn, GREEN_ON)
+end
+
+-- =========================================================
 -- BUAT DATA PESERTA
 -- =========================================================
 local function buildRacer(player)
@@ -231,11 +261,13 @@ local function runRace()
 	while remaining > 0 do
 		syncPending()
 		broadcastState("countdown", remaining)
+		setTree(4 - remaining, false)   -- 3->1 merah, 2->2 merah, 1->3 merah
 		task.wait(1)
 		remaining -= 1
 	end
 	syncPending()
 	broadcastState("countdown", 0)   -- GO!
+	setTree(0, true)                 -- semua merah padam, HIJAU menyala
 
 	phase = "racing"
 	local startClock = os.clock()
@@ -296,6 +328,7 @@ local function runRace()
 
 	finalize()
 	broadcastState("idle", 0)
+	setTree(0, false)   -- padamkan semua lampu
 	racers = {}
 	phase = "idle"
 end

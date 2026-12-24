@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local Remotes = require(ReplicatedStorage:WaitForChild("Remotes"))
@@ -31,6 +32,12 @@ local DataUpdate = Remotes.get("DataUpdate")
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 ClientState.myUserId = player.UserId
+
+-- kabur halus masa laju (kesan cinematic)
+local speedBlur = Instance.new("BlurEffect")
+speedBlur.Name = "MotorDragSpeedBlur"
+speedBlur.Size = 0
+speedBlur.Parent = Lighting
 
 local bikes = {}
 local spin = {}
@@ -217,18 +224,37 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 
-	-- ===== kamera ngejar motor =====
+	-- ===== kamera ngejar motor (cinematic) =====
 	if state.phase == "countdown" or state.phase == "racing" then
 		camera.CameraType = Enum.CameraType.Scriptable
 		local ownBike = bikes[myId]
 		if ownBike then
 			local cf = ownBike.root.CFrame
-			local camPos = (cf * CFrame.new(0, 4.5, 11)).Position
+			local speed = state.selfSpeed or 0
+			local power = math.clamp(speed / 260, 0, 1)
+
+			-- kamera tarik ke belakang & naik sikit bila laju
+			local camPos = (cf * CFrame.new(0, 4.5 + power * 1.6, 11 + power * 3)).Position
+			-- gegaran halus ikut laju
+			local shake = power * 0.12
+			camPos += Vector3.new(
+				(math.random() - 0.5) * shake,
+				(math.random() - 0.5) * shake,
+				(math.random() - 0.5) * shake)
+
 			local target = CFrame.lookAt(camPos, cf.Position + Vector3.new(0, 3, 0))
 			camera.CFrame = camera.CFrame:Lerp(target, math.min(1, dt * 8))
+
+			-- FOV naik bila laju -> rasa laju (HD cinematic)
+			local targetFov = 70 + power * 28
+			camera.FieldOfView += (targetFov - camera.FieldOfView) * math.min(1, dt * 4)
+			-- kabur sikit masa laju tinggi
+			speedBlur.Size += (power * 5 - speedBlur.Size) * math.min(1, dt * 4)
 		end
 	else
 		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView += (70 - camera.FieldOfView) * math.min(1, dt * 4)
+		speedBlur.Size += (0 - speedBlur.Size) * math.min(1, dt * 4)
 		local humanoid = getHumanoid()
 		if humanoid then camera.CameraSubject = humanoid end
 	end

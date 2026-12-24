@@ -20,7 +20,9 @@ toko upgrade, dan papan peringkat waktu tercepat.
 | Upgrade Drag Spec | Horsepower level 6 = +75% akselerasi |
 | Papan peringkat | 10 waktu tercepat (DataStore) |
 | HUD | Speedometer, gigi, bar RPM, countdown, tombol HP |
-| Lintasan | Dibuat otomatis oleh kode (aspal, start, finish, dinding, spawn) |
+| Peta & suasana | Aspal, start/finish, dinding, pokok, rumput, papan tanda, langit petang, kabus, awan (cinematic) |
+| Lampu start | "Christmas tree" merah→hijau yang menyala ikut countdown |
+| Kamera cinematic | FOV naik + kabur halus bila laju (kesan HD) |
 
 ---
 
@@ -115,6 +117,7 @@ StarterPlayer
 
 ### Cara balapan yang benar
 - Tahan **GAS** dari awal.
+- Perhatikan **lampu start**: 1 merah → 2 merah → 3 merah, bila **HIJAU** baru pecut!
 - Perhatikan **bar RPM**: saat warnanya **HIJAU** (zona pas), tekan **naik gigi** → dapat **perfect shift** (tarikan nambah).
 - Jangan biarkan rpm sampai **MERAH** terlalu lama (mesin loyo).
 - Kecepatan di atas **80 KPH** = dapat **RM** otomatis.
@@ -149,6 +152,10 @@ Semua angka ada di **ReplicatedStorage → Config**:
 - Mau RM lebih banyak? Ubah `Config.Income.PerTier`.
 - Mau wheelie lebih gampang / sudut sagat beda? Ubah `Config.Wheelie`.
 - Harga upgrade? Ubah `Config.Upgrades`.
+
+**Mau rupa lagi HD / cinematic?** Naikkan kualiti grafik:
+menu **File → Studio Settings → Rendering → Graphics Quality = 10**, kemudian restart Studio.
+Dengan itu bloom, awan, kabus & bayang-bayang nampak jelas (kesan HD).
 
 ---
 
