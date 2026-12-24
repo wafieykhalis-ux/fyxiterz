@@ -2,129 +2,187 @@
 	Config.lua  ->  MODULE SCRIPT
 	Letakkan di: ReplicatedStorage > Config
 
-	Semua angka game yang bisa diatur (tuning) ada di file ini.
-	Kalau mau motor lebih cepat / hadiah lebih besar, ubah angkanya di sini saja.
+	Semua angka game (tuning) ada di sini. Terinspirasi dari game Roblox "Moped Drag".
+	Kalau mau motor lebih cepat / duit lebih banyak, ubah angkanya di sini.
 ]]
 
 local Config = {}
 
 -- =========================================================
+-- MATA UANG
+-- =========================================================
+Config.Currency = "RM"   -- Ringgit (sesuai game aslinya)
+
+-- =========================================================
 -- LINTASAN
 -- =========================================================
 Config.Track = {
-	Origin      = Vector3.new(0, 8, 0),      -- titik garis start
-	Forward     = Vector3.new(0, 0, -1),     -- arah lomba
-	LaneGap     = 16,                        -- jarak antar pemain (stud)
-	Length      = 650,                       -- jarak start -> finish (stud)
+	Origin  = Vector3.new(0, 6, 0),      -- titik garis start (di tengah)
+	Forward = Vector3.new(0, 0, -1),     -- arah lomba
+	Right   = Vector3.new(1, 0, 0),      -- arah samping (buat bagi jalur)
+	LaneGap = 18,                        -- jarak antar pemain (stud)
+	Length  = 2200,                      -- jarak start -> finish (stud)
 }
 
 -- =========================================================
 -- ATURAN BALAPAN
 -- =========================================================
 Config.Race = {
-	CountdownTime = 3,     -- detik hitungan mundur 3..2..1..GO
-	MaxRaceTime   = 120,   -- kalau lewat ini, balapan dihentikan
+	CountdownTime = 3,
+	MaxRaceTime   = 120,
 }
 
 -- =========================================================
--- FISIKA (mesin ganti gigi)
+-- PENGHASILAN RM (ciri khas Moped Drag)
+--   RM otomatis masuk saat kecepatan di atas MinSpeed.
+--   PerTier = { kecepatan_minimum, RM per Interval }
+-- =========================================================
+Config.Income = {
+	MinSpeed = 80,     -- di bawah ini tidak dapat RM
+	Interval = 5,      -- RM dihitung tiap 5 detik
+	PerTier  = {
+		{ 80,  10 },
+		{ 120, 40 },
+		{ 150, 80 },
+		{ 200, 150 },
+		{ 250, 250 },
+	},
+}
+
+-- Berapa RM per detik pada kecepatan tertentu
+function Config.getIncomePerSecond(speed)
+	local inc = Config.Income
+	if speed < inc.MinSpeed then return 0 end
+	local best = 0
+	for _, tier in ipairs(inc.PerTier) do
+		if speed >= tier[1] then best = tier[2] end
+	end
+	return best / inc.Interval
+end
+
+-- =========================================================
+-- FISIKA (ganti gigi)
 -- =========================================================
 Config.Physics = {
-	TickRate          = 30,     -- server menghitung 30x per detik
-	ShiftMin          = 0.70,   -- rpm "ideal" paling bawah untuk ganti gigi
-	ShiftMax          = 0.95,   -- rpm "ideal" paling atas
-	PerfectShiftBoost = 0.18,   -- bonus tarikan +18% kalau ganti gigi pas
-	PerfectShiftTime  = 0.8,    -- lama bonus (detik)
-	RedlineFactor     = 1.05,   -- boleh sedikit lewat batas gigi sebelum mentok
+	TickRate          = 30,
+	ShiftMin          = 0.70,   -- rpm ideal paling bawah buat ganti gigi
+	ShiftMax          = 0.95,   -- rpm ideal paling atas
+	PerfectShiftBoost = 0.18,
+	PerfectShiftTime  = 0.8,
+	RedlineFactor     = 1.05,
 }
 
 -- =========================================================
--- DAFTAR MOTOR
---   Accel   = kekuatan tarikan (makin besar makin cepat sampai top speed)
---   Drag    = hambatan (makin besar makin lambat kecepatan turun)
---   Gears   = Power (tarikan di gigi itu) + MaxSpeed (batas kecepatan gigi itu)
+-- WHEELIE (ngangkat depan) + efek sagat mudguard
+-- =========================================================
+Config.Wheelie = {
+	RiseSpeed   = 110,   -- derajat per detik saat tombol ditahan
+	FallSpeed   = 150,   -- derajat per detik saat dilepas
+	MaxAngle    = 95,    -- batas maksimal nungging (derajat)
+	BalanceMin  = 15,    -- zona seimbang: bonus tarikan
+	BalanceMax  = 48,
+	ScrapeAngle = 82,    -- di atas ini mudguard kesagat aspal -> api + bekas
+	AccelBonus  = 0.06,  -- +6% tarikan saat wheelie seimbang
+}
+
+-- =========================================================
+-- DAFTAR MOTOR (harga & top speed mengikuti game aslinya)
+--   Top speed dihitung dalam KPH (di Roblox 1 stud/s ~ 1 km/jam)
 -- =========================================================
 Config.Bikes = {
 	{
-		Id = "moped", Name = "Moped Klasik", Price = 0,
-		Accel = 55, Drag = 0.40, Color = Color3.fromRGB(90, 170, 90),
+		Id = "wave100s", Name = "Wave 100s", Tier = "Starter", Price = 3000,
+		Accel = 70, Drag = 0.42, Color = Color3.fromRGB(80, 170, 90),
 		Gears = {
-			{ Power = 0.70, MaxSpeed = 30 },
-			{ Power = 0.85, MaxSpeed = 48 },
-			{ Power = 1.00, MaxSpeed = 64 },
-			{ Power = 1.10, MaxSpeed = 78 },
+			{ Power = 0.75, MaxSpeed = 42 },
+			{ Power = 0.90, MaxSpeed = 78 },
+			{ Power = 1.00, MaxSpeed = 112 },
+			{ Power = 1.08, MaxSpeed = 140 },
+			{ Power = 1.15, MaxSpeed = 156 },
 		},
 	},
 	{
-		Id = "scooter", Name = "Skuter Turbo", Price = 3000,
-		Accel = 70, Drag = 0.40, Color = Color3.fromRGB(90, 140, 210),
+		Id = "wave115", Name = "115ZR", Tier = "Starter+", Price = 7000,
+		Accel = 85, Drag = 0.43, Color = Color3.fromRGB(70, 130, 220),
 		Gears = {
-			{ Power = 0.75, MaxSpeed = 40 },
-			{ Power = 0.90, MaxSpeed = 60 },
-			{ Power = 1.00, MaxSpeed = 80 },
-			{ Power = 1.10, MaxSpeed = 100 },
-			{ Power = 1.15, MaxSpeed = 118 },
+			{ Power = 0.80, MaxSpeed = 48 },
+			{ Power = 0.95, MaxSpeed = 85 },
+			{ Power = 1.05, MaxSpeed = 125 },
+			{ Power = 1.12, MaxSpeed = 158 },
+			{ Power = 1.20, MaxSpeed = 185 },
 		},
 	},
 	{
-		Id = "sport", Name = "Sport Bike", Price = 12000,
-		Accel = 90, Drag = 0.42, Color = Color3.fromRGB(210, 90, 90),
+		Id = "kr150", Name = "KRR ZX150", Tier = "Pro", Price = 16500,
+		Accel = 100, Drag = 0.45, Color = Color3.fromRGB(210, 70, 70),
 		Gears = {
-			{ Power = 0.80, MaxSpeed = 55 },
-			{ Power = 0.95, MaxSpeed = 80 },
-			{ Power = 1.05, MaxSpeed = 105 },
-			{ Power = 1.12, MaxSpeed = 130 },
-			{ Power = 1.18, MaxSpeed = 150 },
+			{ Power = 0.85, MaxSpeed = 58 },
+			{ Power = 1.00, MaxSpeed = 100 },
+			{ Power = 1.10, MaxSpeed = 150 },
+			{ Power = 1.18, MaxSpeed = 193 },
+			{ Power = 1.28, MaxSpeed = 233 },
 		},
 	},
 	{
-		Id = "superbike", Name = "Superbike Gila", Price = 35000,
-		Accel = 110, Drag = 0.45, Color = Color3.fromRGB(230, 200, 60),
+		Id = "nsr250", Name = "NSR250", Tier = "Elite", Price = 43000,
+		Accel = 115, Drag = 0.47, Color = Color3.fromRGB(235, 195, 60),
 		Gears = {
-			{ Power = 0.85, MaxSpeed = 65 },
-			{ Power = 1.00, MaxSpeed = 95 },
-			{ Power = 1.10, MaxSpeed = 125 },
-			{ Power = 1.18, MaxSpeed = 155 },
-			{ Power = 1.25, MaxSpeed = 185 },
+			{ Power = 0.90, MaxSpeed = 62 },
+			{ Power = 1.05, MaxSpeed = 108 },
+			{ Power = 1.15, MaxSpeed = 160 },
+			{ Power = 1.25, MaxSpeed = 208 },
+			{ Power = 1.35, MaxSpeed = 253 },
 		},
 	},
 }
 
 -- =========================================================
 -- UPGRADE (per motor)
---   PerLevel = tambahan persen tiap level (0.06 = +6%)
+--   horsepower sampai Lv6 = "Drag Spec" (+75% akselerasi)
 -- =========================================================
 Config.Upgrades = {
-	engine  = { Name = "Mesin",   MaxLevel = 5, CostBase = 500,  CostGrowth = 1.65, PerLevel = 0.06 },
-	gearbox = { Name = "Gearbox", MaxLevel = 5, CostBase = 800,  CostGrowth = 1.70, PerLevel = 0.05 },
-	tires   = { Name = "Ban",     MaxLevel = 5, CostBase = 400,  CostGrowth = 1.55, PerLevel = 0.05 },
+	horsepower = { Name = "Horsepower", MaxLevel = 6, CostBase = 1200, CostGrowth = 1.5,  PerLevel = 0.05, DragSpecLevel = 6, DragSpecBonus = 0.75 },
+	topspeed   = { Name = "Top Speed",  MaxLevel = 6, CostBase = 1500, CostGrowth = 1.5,  PerLevel = 0.05 },
+	brake      = { Name = "Brake",      MaxLevel = 6, CostBase = 900,  CostGrowth = 1.45, PerLevel = 0.04 },
 }
 
 -- =========================================================
--- HADIAH
+-- HADIAH TAMBAHAN SAAT SELESAI BALAPAN
 -- =========================================================
 Config.Rewards = {
-	Base           = 40,    -- hadiah dasar tiap selesai balapan
-	TargetTime     = 25,    -- kalau selesai lebih cepat dari ini dapat bonus
-	PerSecondSaved = 12,    -- bonus per detik lebih cepat
-	WinBonus       = 120,   -- bonus kalau juara 1
-	MaxReward      = 1500,  -- batas hadiah maksimal sekali balapan
+	Base           = 50,
+	TargetTime     = 30,
+	PerSecondSaved = 15,
+	WinBonus       = 150,
+	MaxReward      = 2000,
+}
+
+-- =========================================================
+-- SUARA (SoundId)
+--   Cara mengisi (mudah):
+--     1) Di Roblox Studio buka menu "View" -> "Toolbox".
+--     2) Pilih tab "Audio", cari misal: "engine loop" atau "motorcycle engine".
+--     3) Klik kanan hasilnya -> "Copy Asset ID".
+--     4) Tempel di bawah jadi: "rbxassetid://ANGKA" (ganti ANGKA dengan ID-nya).
+--   Kalau dibiarkan kosong (""), suara tidak berbunyi tetapi game tetap jalan.
+-- =========================================================
+Config.Sounds = {
+	Engine = "",   -- contoh: "rbxassetid://9123456789"
+	Scrape = "",   -- contoh: "rbxassetid://9123456790"  (bunyi gesekan logam/aspal)
 }
 
 -- =========================================================
 -- DATASTORE
 -- =========================================================
 Config.DataStore = {
-	Key         = "MotorDrag_PlayerData_v1",
-	TimeBoard   = "MotorDrag_FastestTimes_v1",
-	AutosaveGap = 120,      -- simpan otomatis tiap 2 menit
+	Key         = "MotorDrag_PlayerData_v2",
+	TimeBoard   = "MotorDrag_FastestTimes_v2",
+	AutosaveGap = 120,
 }
 
 -- =========================================================
 -- FUNGSI BANTU (dipakai server & client)
 -- =========================================================
-
--- Ambil data motor berdasarkan Id
 function Config.getBike(id)
 	for _, b in ipairs(Config.Bikes) do
 		if b.Id == id then return b end
@@ -132,33 +190,41 @@ function Config.getBike(id)
 	return Config.Bikes[1]
 end
 
--- Hitung statistik motor SETELAH upgrade diterapkan
 function Config.getStats(bikeId, upgrades)
 	local bike = Config.getBike(bikeId)
 	upgrades = upgrades or {}
 
-	local e = (upgrades.engine  or 0) * Config.Upgrades.engine.PerLevel
-	local g = (upgrades.gearbox or 0) * Config.Upgrades.gearbox.PerLevel
-	local t = (upgrades.tires   or 0) * Config.Upgrades.tires.PerLevel
+	local hp = upgrades.horsepower or 0
+	local ts = upgrades.topspeed   or 0
+	local bk = upgrades.brake      or 0
+
+	local hpBonus
+	local up = Config.Upgrades.horsepower
+	if hp >= up.DragSpecLevel then
+		hpBonus = up.DragSpecBonus            -- Drag Spec!
+	else
+		hpBonus = hp * up.PerLevel
+	end
+	local tsBonus = ts * Config.Upgrades.topspeed.PerLevel
+	local bkBonus = bk * Config.Upgrades.brake.PerLevel
 
 	local gears = {}
 	for i, gear in ipairs(bike.Gears) do
 		gears[i] = {
 			Power    = gear.Power,
-			MaxSpeed = gear.MaxSpeed * (1 + g),
+			MaxSpeed = gear.MaxSpeed * (1 + tsBonus),
 		}
 	end
 
 	return {
-		Accel  = bike.Accel * (1 + e),
-		Drag   = bike.Drag,
-		Launch = 1 + t,     -- faktor tarikan saat rpm rendah (ban bagus = awalan lebih kuat)
+		Accel  = bike.Accel * (1 + hpBonus),
+		Drag   = bike.Drag * (1 - bkBonus * 0.4),   -- rem bagus = hambatan sedikit turun
+		Launch = 1 + hpBonus * 0.25,                -- tenaga awal ikut naik
 		Gears  = gears,
 		Color  = bike.Color,
 	}
 end
 
--- Harga upgrade level berikutnya
 function Config.getUpgradeCost(bikeId, partKey, currentLevel)
 	local u = Config.Upgrades[partKey]
 	if not u then return math.huge end
@@ -166,7 +232,6 @@ function Config.getUpgradeCost(bikeId, partKey, currentLevel)
 	return math.floor(u.CostBase * (u.CostGrowth ^ currentLevel))
 end
 
--- Kecepatan stud/s -> km/h (di Roblox 1 stud/s kira-kira 1 km/h, jadi enak dilihat)
 function Config.toKmh(speed)
 	return math.floor(speed + 0.5)
 end

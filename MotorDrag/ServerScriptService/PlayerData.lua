@@ -17,6 +17,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local Remotes = require(ReplicatedStorage:WaitForChild("Remotes"))
 
 local DataUpdate = Remotes.get("DataUpdate")
+local RequestData = Remotes.get("RequestData")
 
 local PlayerData = {}
 
@@ -26,10 +27,10 @@ local cache = {}
 -- Data awal untuk pemain baru
 local function default()
 	return {
-		Money       = 200,                                   -- modal awal
-		OwnedBikes  = { moped = true },                      -- moped gratis
-		CurrentBike = "moped",
-		Upgrades    = { moped = { engine = 0, gearbox = 0, tires = 0 } },
+		Money       = 3000,                                  -- modal awal (bisa beli Wave 100s)
+		OwnedBikes  = { wave100s = true },                   -- Wave 100s gratis (starter)
+		CurrentBike = "wave100s",
+		Upgrades    = { wave100s = { horsepower = 0, topspeed = 0, brake = 0 } },
 		BestTime    = nil,                                   -- waktu tercepat (detik)
 		Races       = 0,
 		Wins        = 0,
@@ -92,6 +93,14 @@ end
 -- ===== Otomatis: load saat join, save saat keluar =====
 Players.PlayerAdded:Connect(function(player)
 	PlayerData.load(player)
+	PlayerData.push(player)
+end)
+
+-- Client boleh minta datanya kapan saja (mis. saat game baru dibuka)
+RequestData.OnServerEvent:Connect(function(player)
+	if not cache[player] then
+		PlayerData.load(player)
+	end
 	PlayerData.push(player)
 end)
 

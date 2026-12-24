@@ -2,10 +2,9 @@
 	RaceServer.server.lua  ->  SCRIPT (server)
 	Letakkan di: ServerScriptService > RaceServer
 
-	INI OTAK GAME-NYA.
-	Server yang memegang kebenaran: menghitung kecepatan motor, perpindahan gigi,
-	dan siapa yang sampai finish lebih dulu. Client hanya menampilkan.
-	Karena server yang menghitung, pemain tidak bisa curang.
+	OTAK GAME-NYA.
+	Server yang menghitung: kecepatan motor, ganti gigi, wheelie, pendapatan RM,
+	dan siapa yang finish lebih dulu. Client hanya menampilkan.
 ]]
 
 local Players = game:GetService("Players")
@@ -22,16 +21,16 @@ local Input      = Remotes.get("Input")
 local RaceState  = Remotes.get("RaceState")
 local RaceResult = Remotes.get("RaceResult")
 
-local pending = {}   -- pemain yang mau balapan
-local racers  = {}   -- peserta balapan yang sedang berjalan
+local pending = {}    -- pemain yang mau balapan
+local racers  = {}    -- peserta balapan yang sedang berjalan
 local phase   = "idle"   -- "idle" | "countdown" | "racing"
 
 -- =========================================================
--- MEMBUAT DATA PESERTA
+-- BUAT DATA PESERTA
 -- =========================================================
 local function buildRacer(player)
 	local data = PlayerData.get(player)
-	local bikeId = (data and data.CurrentBike) or "moped"
+	local bikeId = (data and data.CurrentBike) or "wave100s"
 	local upgrades = (data and data.Upgrades[bikeId]) or {}
 	local stats = Config.getStats(bikeId, upgrades)
 
@@ -44,11 +43,14 @@ local function buildRacer(player)
 		gear        = 1,
 		rpm         = 0,
 		throttle    = false,
-		shiftQueued = false,
+		shiftUp     = false,
+		shiftDown   = false,
+		wheelie     = false,
 		boostTime   = 0,
 		finished    = false,
 		finishTime  = 0,
 		position    = 0,
+		rmAccum     = 0,
 	}
 end
 
@@ -65,12 +67,14 @@ local function broadcastState(phaseName, countdown)
 	for _, r in ipairs(racers) do
 		table.insert(payload.Racers, {
 			UserId    = r.player.UserId,
+			Name      = r.player.DisplayName,
 			Distance  = r.distance,
 			Speed     = r.speed,
 			Gear      = r.gear,
 			GearCount = #r.stats.Gears,
 			Rpm       = r.rpm,
 			Boost     = r.boostTime > 0,
+			Wheelie   = r.wheelie,
 			Finished  = r.finished,
 			Time      = r.finishTime,
 			Lane      = r.lane,
@@ -91,16 +95,18 @@ local function stepRacers(dt, startClock)
 		local stats = r.stats
 
 		-- ---- ganti gigi ----
-		if r.shiftQueued then
-			r.shiftQueued = false
-			if r.gear < #stats.Gears then
-				local rpmNow = r.speed / stats.Gears[r.gear].MaxSpeed
-				if rpmNow >= Config.Physics.ShiftMin and rpmNow <= Config.Physics.ShiftMax then
-					r.boostTime = Config.Physics.PerfectShiftTime   -- ganti gigi PAS!
-				end
-				r.gear += 1
+		if r.shiftUp and r.gear < #stats.Gears then
+			local rpmNow = r.speed / stats.Gears[r.gear].MaxSpeed
+			if rpmNow >= Config.Physics.ShiftMin and rpmNow <= Config.Physics.ShiftMax then
+				r.boostTime = Config.Physics.PerfectShiftTime   -- ganti gigi PAS!
 			end
+			r.gear += 1
 		end
+		if r.shiftDown and r.gear > 1 then
+			r.gear -= 1
+		end
+		r.shiftUp = false
+		r.shiftDown = false
 		if r.boostTime > 0 then r.boostTime -= dt end
 
 		local gear = stats.Gears[r.gear]
@@ -108,36 +114,38 @@ local function stepRacers(dt, startClock)
 		r.rpm = rpm
 
 		if r.throttle then
-			-- kurva tenaga mesin berdasarkan rpm
 			local pf
 			if rpm < 0.3 then
-				pf = 0.55 + (rpm / 0.3) * 0.30     -- rpm rendah = tenaga lemah
+				pf = 0.55 + (rpm / 0.3) * 0.30
 			elseif rpm < 0.8 then
-				pf = 1.0                            -- zona puncak
+				pf = 1.0
 			elseif rpm < 1.0 then
-				pf = 1.0 - ((rpm - 0.8) / 0.2) * 0.35  -- masuk redline = tenaga turun
+				pf = 1.0 - ((rpm - 0.8) / 0.2) * 0.35
 			else
 				pf = 0.45
 			end
 
 			local launch = (rpm < 0.4) and stats.Launch or 1
 			local boost  = (r.boostTime > 0) and (1 + Config.Physics.PerfectShiftBoost) or 1
+			local wheelieBonus = (r.wheelie and rpm > 0.2) and (1 + Config.Wheelie.AccelBonus) or 1
 
-			local accel = stats.Accel * gear.Power * pf * launch * boost
+			local accel = stats.Accel * gear.Power * pf * launch * boost * wheelieBonus
 			local drag  = r.speed * stats.Drag
 			r.speed += (accel - drag) * dt
 		else
-			r.speed -= (r.speed * stats.Drag) * dt   -- lepas gas = melambat
+			r.speed -= (r.speed * stats.Drag) * dt
 		end
 
-		-- batas kecepatan gigi
 		local cap = gear.MaxSpeed * Config.Physics.RedlineFactor
 		if r.speed > cap then r.speed = cap end
 		if r.speed < 0 then r.speed = 0 end
 
 		r.distance += r.speed * dt
 
-		-- sampai finish?
+		-- ---- pendapatan RM (di atas 80 KPH) ----
+		r.rmAccum += Config.getIncomePerSecond(r.speed) * dt
+
+		-- ---- sampai finish? ----
 		if r.distance >= Config.Track.Length then
 			r.distance = Config.Track.Length
 			r.finished = true
@@ -168,12 +176,8 @@ local function finalize()
 		if r.finished and data then
 			reward = Config.Rewards.Base
 			local saved = Config.Rewards.TargetTime - r.finishTime
-			if saved > 0 then
-				reward += math.floor(saved * Config.Rewards.PerSecondSaved)
-			end
-			if i == 1 and #order > 1 then
-				reward += Config.Rewards.WinBonus
-			end
+			if saved > 0 then reward += math.floor(saved * Config.Rewards.PerSecondSaved) end
+			if i == 1 and #order > 1 then reward += Config.Rewards.WinBonus end
 			reward = math.min(reward, Config.Rewards.MaxReward)
 
 			PlayerData.addMoney(player, reward)
@@ -203,10 +207,8 @@ end
 -- JALANKAN SATU BALAPAN
 -- =========================================================
 local function runRace()
-	phase = "racing"
 	racers = {}
 
-	-- tarik peserta dari antrean (juga yang baru klik saat hitung mundur)
 	local function syncPending()
 		for _, p in ipairs(pending) do
 			local dup = false
@@ -218,7 +220,7 @@ local function runRace()
 		pending = {}
 		local n = #racers
 		for i, r in ipairs(racers) do
-			r.lane = i - (n + 1) / 2   -- bagi posisi kiri-kanan lintasan
+			r.lane = i - (n + 1) / 2
 		end
 	end
 
@@ -238,10 +240,10 @@ local function runRace()
 	phase = "racing"
 	local startClock = os.clock()
 
-	-- loop fisika (kecepatan tetap, tidak tergantung fps server)
 	local dt = 1 / Config.Physics.TickRate
 	local acc = 0
 	local elapsed = 0
+	local incomeClock = 0
 
 	while true do
 		local step = RunService.Heartbeat:Wait()
@@ -252,7 +254,21 @@ local function runRace()
 			stepRacers(dt, startClock)
 		end
 
-		-- buang pemain yang keluar dari game
+		-- flush RM ke data pemain tiap 1 detik
+		incomeClock += step
+		if incomeClock >= 1 then
+			incomeClock = 0
+			for _, r in ipairs(racers) do
+				local amount = math.floor(r.rmAccum)
+				if amount > 0 then
+					r.rmAccum -= amount
+					PlayerData.addMoney(r.player, amount)
+					PlayerData.push(r.player)
+				end
+			end
+		end
+
+		-- buang pemain yang keluar
 		for i = #racers, 1, -1 do
 			if racers[i].player.Parent == nil then
 				table.remove(racers, i)
@@ -270,6 +286,14 @@ local function runRace()
 		if allDone or elapsed > Config.Race.MaxRaceTime then break end
 	end
 
+	-- kumpulkan sisa RM
+	for _, r in ipairs(racers) do
+		local amount = math.floor(r.rmAccum)
+		if amount > 0 then
+			PlayerData.addMoney(r.player, amount)
+		end
+	end
+
 	finalize()
 	broadcastState("idle", 0)
 	racers = {}
@@ -277,11 +301,11 @@ local function runRace()
 end
 
 -- =========================================================
--- TOMBOL "RACE" DITEKAN
+-- TOMBOL "RACE"
 -- =========================================================
 StartRace.OnServerEvent:Connect(function(player)
 	if phase == "racing" then
-		RaceState:FireClient(player, { Phase = "busy" })   -- sedang ada balapan
+		RaceState:FireClient(player, { Phase = "busy" })
 		return
 	end
 	for _, p in ipairs(pending) do
@@ -294,7 +318,7 @@ StartRace.OnServerEvent:Connect(function(player)
 end)
 
 -- =========================================================
--- INPUT GAS / GANTI GIGI DARI CLIENT
+-- INPUT DARI CLIENT (gas, gigi, wheelie)
 -- =========================================================
 Input.OnServerEvent:Connect(function(player, payload)
 	if type(payload) ~= "table" then return end
@@ -304,15 +328,12 @@ Input.OnServerEvent:Connect(function(player, payload)
 	end
 	if not racer then return end
 
-	if payload.Throttle ~= nil then
-		racer.throttle = payload.Throttle == true
-	end
-	if payload.Shift then
-		racer.shiftQueued = true
-	end
+	if payload.Throttle ~= nil then racer.throttle = payload.Throttle == true end
+	if payload.Wheelie   ~= nil then racer.wheelie   = payload.Wheelie == true end
+	if payload.ShiftUp   then racer.shiftUp   = true end
+	if payload.ShiftDown then racer.shiftDown = true end
 end)
 
--- Bersihkan antrean saat pemain keluar
 Players.PlayerRemoving:Connect(function(player)
 	for i = #pending, 1, -1 do
 		if pending[i] == player then table.remove(pending, i) end

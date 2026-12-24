@@ -40,7 +40,7 @@ ShopAction.OnServerEvent:Connect(function(player, payload)
 		end
 		data.Money -= bike.Price
 		data.OwnedBikes[bikeId] = true
-		data.Upgrades[bikeId] = data.Upgrades[bikeId] or { engine = 0, gearbox = 0, tires = 0 }
+		data.Upgrades[bikeId] = data.Upgrades[bikeId] or { horsepower = 0, topspeed = 0, brake = 0 }
 		return reply(player, true, "Berhasil membeli " .. bike.Name .. "!")
 
 	-- ============ PAKAI MOTOR ============
@@ -62,7 +62,7 @@ ShopAction.OnServerEvent:Connect(function(player, payload)
 			return reply(player, false, "Kamu belum memiliki motor ini.")
 		end
 
-		data.Upgrades[bikeId] = data.Upgrades[bikeId] or { engine = 0, gearbox = 0, tires = 0 }
+		data.Upgrades[bikeId] = data.Upgrades[bikeId] or { horsepower = 0, topspeed = 0, brake = 0 }
 		local level = data.Upgrades[bikeId][partKey] or 0
 
 		if level >= up.MaxLevel then
