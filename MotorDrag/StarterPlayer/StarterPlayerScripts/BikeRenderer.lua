@@ -32,7 +32,9 @@ local function makeCylinder(name, width, diameter, color, material)
 end
 
 -- Bikin satu motor
-function BikeRenderer.create(color)
+--   color   = warna bodi
+--   soundId = SoundId enjin khas motor ini (kalau kosong, guna suara lalai Config.Sounds.Engine)
+function BikeRenderer.create(color, soundId)
 	color = color or Color3.fromRGB(80, 170, 90)
 
 	local model = Instance.new("Model")
@@ -135,7 +137,8 @@ function BikeRenderer.create(color)
 	-- ==== SUARA MESIN & SUARA SAGAT ====
 	local engine = Instance.new("Sound")
 	engine.Name = "Engine"
-	engine.SoundId = Config.Sounds.Engine   -- diisi di Config.lua
+	-- dahulukan suara khas motor; kalau kosong baru guna suara lalai
+	engine.SoundId = (soundId ~= "" and soundId) or Config.Sounds.Engine
 	engine.Looped = true
 	engine.Volume = 0.6
 	engine.Parent = model

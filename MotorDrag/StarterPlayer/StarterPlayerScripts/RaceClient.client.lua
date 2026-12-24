@@ -59,8 +59,8 @@ local hidden = false
 local function ensureBike(r)
 	local b = bikes[r.UserId]
 	if not b then
-		local color = Config.getBike(r.BikeId).Color
-		b = BikeRenderer.create(color)
+		local cfg = Config.getBike(r.BikeId)
+		b = BikeRenderer.create(cfg.Color, cfg.Sound)
 		b.model.Parent = workspace
 		bikes[r.UserId] = b
 	end

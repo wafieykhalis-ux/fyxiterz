@@ -135,23 +135,45 @@ StarterPlayer
 
 ---
 
-## 4. Mengisi SUARA motor (penting)
+## 4. Mengisi SUARA motor (setiap motor boleh bunyi berbeza)
 
-Suara mesin & gesekan masih **kosong**. Ini cara mengisinya (sekali saja):
+Setiap motor ada **suara enjinnya sendiri**. Cara mengisinya (sekali saja per motor):
 
 1. Di Studio: **View → Toolbox** → tab **Audio**.
 2. Cari: `engine loop` atau `motorcycle engine`. Klik salah satu untuk dengar.
+   - Untuk motor berbeda bunyi, cari beberapa klip berbeda (contoh: `moped`, `2 stroke`, `sport bike`).
 3. Klik kanan hasilnya → **Copy Asset ID** (contoh: `9123456789`).
-4. Buka **ReplicatedStorage → Config** (ModuleScript), cari bagian `Config.Sounds`, lalu isi:
+4. Buka **ReplicatedStorage → Config** (ModuleScript). Cari senarai `Config.Bikes`,
+   lalu isi baris `Sound = ""` pada motor yang awak mau:
 
 ```lua
-Config.Sounds = {
-	Engine = "rbxassetid://9123456789",   -- tempel ID suara mesin di sini
-	Scrape = "rbxassetid://9123456790",   -- tempel ID gesekan (opsional)
+Config.Bikes = {
+	{
+		Id = "wave100s", Name = "Wave 100s", Tier = "Starter", Price = 3000,
+		Accel = 70, Drag = 0.42, Color = Color3.fromRGB(80, 170, 90),
+		Sound = "rbxassetid://9123456789",   -- suara motor Wave 100s
+		Gears = { ... },
+	},
+	{
+		Id = "wave115", Name = "115ZR", Tier = "Starter+", Price = 7000,
+		Accel = 85, Drag = 0.43, Color = Color3.fromRGB(70, 130, 220),
+		Sound = "rbxassetid://9123456790",   -- suara motor 115ZR (beda)
+		Gears = { ... },
+	},
+	-- dan seterusnya untuk kr150, nsr250...
 }
 ```
 
-> Kalau dibiarkan `""`, game tetap jalan normal — cuma tanpa suara.
+Suara **gesekan mudguard** (kesagat) satu saja untuk semua motor — isi di `Config.Sounds.Scrape`:
+
+```lua
+Config.Sounds = {
+	Engine = "",   -- suara lalai (dipakai kalau motor tiada Sound sendiri)
+	Scrape = "rbxassetid://9123456791",   -- suara gesekan aspal
+}
+```
+
+> Kalau dibiarkan `""`, game tetap jalan normal — cuma motor itu tanpa suara.
 
 ---
 

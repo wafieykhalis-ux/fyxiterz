@@ -111,6 +111,7 @@ Config.Bikes = {
 	{
 		Id = "wave100s", Name = "Wave 100s", Tier = "Starter", Price = 3000,
 		Accel = 70, Drag = 0.42, Color = Color3.fromRGB(80, 170, 90),
+		Sound = "",   -- suara enjin khas motor ini, contoh "rbxassetid://1111111111"
 		Gears = {
 			{ Power = 0.75, MaxSpeed = 42 },
 			{ Power = 0.90, MaxSpeed = 78 },
@@ -122,6 +123,7 @@ Config.Bikes = {
 	{
 		Id = "wave115", Name = "115ZR", Tier = "Starter+", Price = 7000,
 		Accel = 85, Drag = 0.43, Color = Color3.fromRGB(70, 130, 220),
+		Sound = "",   -- suara enjin khas motor ini
 		Gears = {
 			{ Power = 0.80, MaxSpeed = 48 },
 			{ Power = 0.95, MaxSpeed = 85 },
@@ -133,6 +135,7 @@ Config.Bikes = {
 	{
 		Id = "kr150", Name = "KRR ZX150", Tier = "Pro", Price = 16500,
 		Accel = 100, Drag = 0.45, Color = Color3.fromRGB(210, 70, 70),
+		Sound = "",   -- suara enjin khas motor ini
 		Gears = {
 			{ Power = 0.85, MaxSpeed = 58 },
 			{ Power = 1.00, MaxSpeed = 100 },
@@ -144,6 +147,7 @@ Config.Bikes = {
 	{
 		Id = "nsr250", Name = "NSR250", Tier = "Elite", Price = 43000,
 		Accel = 115, Drag = 0.47, Color = Color3.fromRGB(235, 195, 60),
+		Sound = "",   -- suara enjin khas motor ini
 		Gears = {
 			{ Power = 0.90, MaxSpeed = 62 },
 			{ Power = 1.05, MaxSpeed = 108 },
@@ -177,16 +181,22 @@ Config.Rewards = {
 
 -- =========================================================
 -- SUARA (SoundId)
+--   SETIAP motor ada suara sendiri -> isi di Config.Bikes[...].Sound
+--   (lihat senarai motor di bawah, cari baris "Sound = \"\"").
+--
+--   Engine di bawah adalah suara LALAI: dipakai kalau motor itu
+--   tidak diisi Sound-nya.
+--
 --   Cara mengisi (mudah):
 --     1) Di Roblox Studio buka menu "View" -> "Toolbox".
 --     2) Pilih tab "Audio", cari misal: "engine loop" atau "motorcycle engine".
 --     3) Klik kanan hasilnya -> "Copy Asset ID".
---     4) Tempel di bawah jadi: "rbxassetid://ANGKA" (ganti ANGKA dengan ID-nya).
+--     4) Tempel jadi: "rbxassetid://ANGKA" (ganti ANGKA dengan ID-nya).
 --   Kalau dibiarkan kosong (""), suara tidak berbunyi tetapi game tetap jalan.
 -- =========================================================
 Config.Sounds = {
-	Engine = "",   -- contoh: "rbxassetid://9123456789"
-	Scrape = "",   -- contoh: "rbxassetid://9123456790"  (bunyi gesekan logam/aspal)
+	Engine = "",   -- suara lalai (kalau motor tiada Sound sendiri)
+	Scrape = "",   -- suara gesekan mudguard kesagat (dipakai semua motor)
 }
 
 -- =========================================================
