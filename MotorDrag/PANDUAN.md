@@ -15,6 +15,9 @@ toko upgrade, dan papan peringkat waktu tercepat.
 | Fisika motor | Ganti gigi + perfect shift + redline |
 | Wheelie | Angkat depan (tombol T / tombol layar) |
 | Efek sagat mudguard | Saat wheelie nungging, mudguard belakang nyala api + berubah warna + suara gesekan |
+| **Rev (rem bising)** | Tahan tombol REM (HP) / **R** (PC) → motor berbunyi bising (nada naik-turun + kuat). Semua pemain bisa rev. |
+| **Superman / Fly** | Tahan tombol SUPERMAN (HP) / **F** (PC) → motor baring dongak & "terbang", laju +5% dan tarikan +8% |
+| **Main ikut peranti** | HP/tablet = tombol di layar; PC/laptop = tombol keyboard (deteksi otomatis) |
 | Pendapatan RM | Otomatis masuk saat kecepatan > 80 KPH |
 | Toko | Beli motor, pakai motor, upgrade (Horsepower / Top Speed / Brake) |
 | Upgrade Drag Spec | Horsepower level 6 = +75% akselerasi |
@@ -107,13 +110,18 @@ StarterPlayer
 
 ### Kontrol
 
-**Komputer (PC):**
+**Komputer / Laptop (PC):**
 - **Space** atau **W** = gas (tahan)
 - **E** = naik gigi, **Q** = turun gigi
 - **T** = wheelie (tahan)
+- **R** = REM / rev supaya motor bising (tahan)
+- **F** = SUPERMAN / fly (tahan)
 
 **HP / Tablet:** pakai tombol di layar:
-- **GAS** (tahan), **WHEELIE** (tahan), **NAIK/TURUN GIGI**, **RACE**.
+- **GAS** (tahan), **WHEELIE** (tahan), **REM** (tahan), **SUPERMAN** (tahan), **NAIK/TURUN GIGI**, **RACE**.
+
+> Game mendeteksi peranti sendiri: kalau main di HP/tablet tombol keyboard otomatis hilang
+> dan muncul tombol di layar; kalau di PC/laptop tombol layar hilang dan pakai keyboard.
 
 ### Cara balapan yang benar
 - Tahan **GAS** dari awal.
@@ -122,6 +130,8 @@ StarterPlayer
 - Jangan biarkan rpm sampai **MERAH** terlalu lama (mesin loyo).
 - Kecepatan di atas **80 KPH** = dapat **RM** otomatis.
 - Tahan **WHEELIE** sampai nungging → di sudut maksimal **mudguard kesagat** (nyala api + warna gosong).
+- Tahan **REM** kalau mau pamer bunyi motor bising (bisa dilakukan kapan saja).
+- Tahan **SUPERMAN/Fly** saat balapan → motor baring "terbang" dan laju jadi lebih kencang.
 
 ---
 
@@ -151,6 +161,8 @@ Semua angka ada di **ReplicatedStorage → Config**:
 - Mau motor lebih cepat? Ubah `Config.Bikes[...].Gears` (bagian `MaxSpeed`).
 - Mau RM lebih banyak? Ubah `Config.Income.PerTier`.
 - Mau wheelie lebih gampang / sudut sagat beda? Ubah `Config.Wheelie`.
+- Mau rev lebih kuat / nada beda? Ubah `Config.Rev` (`Volume`, `PitchBase`, `PitchWave`).
+- Mau superman lebih nendang? Ubah `Config.Superman` (`AccelBonus`, `MaxSpeedBonus`, `TiltAngle`).
 - Harga upgrade? Ubah `Config.Upgrades`.
 
 **Mau rupa lagi HD / cinematic?** Naikkan kualiti grafik:

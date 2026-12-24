@@ -3,12 +3,14 @@
 	Letakkan di: StarterPlayer > StarterPlayerScripts > RaceClient
 
 	Tugasnya:
-	 - baca tombol (gas, gigi, wheelie)
+	 - baca tombol (gas, gigi, wheelie, REM/rev, SUPERMAN/fly) ikut peranti
+	   * PC/laptop -> tombol keyboard (lihat di bawah)
+	   * HP/tablet  -> tombol di layar (dari HudClient)
 	 - kirim ke server
 	 - gambar semua motor di lintasan + putar roda
 	 - atur kamera ngejar motor
-	 - atur suara mesin (nadanya ikut RPM)
-	 - efek wheelie + mudguard kesagat
+	 - atur suara mesin (nadanya ikut RPM / rev bising)
+	 - efek wheelie + mudguard kesagat + pose superman (fly)
 ]]
 
 local Players = game:GetService("Players")
@@ -32,6 +34,12 @@ local DataUpdate = Remotes.get("DataUpdate")
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 ClientState.myUserId = player.UserId
+
+-- deteksi peranti: HP/tablet vs PC/laptop
+--  - Kalau peranti SENTUH saja (tidak ada keyboard) -> tombol di layar
+--  - Kalau ada keyboard (PC/laptop) -> tombol di keyboard
+local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+ClientState.isMobile = isMobile
 
 -- kabur halus masa laju (kesan cinematic)
 local speedBlur = Instance.new("BlurEffect")
@@ -99,6 +107,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		ClientState.throttle = true
 	elseif input.KeyCode == Enum.KeyCode.T then
 		ClientState.wheelie = true
+	elseif input.KeyCode == Enum.KeyCode.R then
+		ClientState.rev = true                        -- R = rem (rev) motor bising
+	elseif input.KeyCode == Enum.KeyCode.F then
+		ClientState.superman = true                   -- F = superman / fly
 	elseif input.KeyCode == Enum.KeyCode.E then
 		ClientState.shiftUp = true
 	elseif input.KeyCode == Enum.KeyCode.Q then
@@ -111,6 +123,10 @@ UserInputService.InputEnded:Connect(function(input)
 		ClientState.throttle = false
 	elseif input.KeyCode == Enum.KeyCode.T then
 		ClientState.wheelie = false
+	elseif input.KeyCode == Enum.KeyCode.R then
+		ClientState.rev = false
+	elseif input.KeyCode == Enum.KeyCode.F then
+		ClientState.superman = false
 	end
 end)
 
@@ -155,10 +171,12 @@ RequestData:FireServer()
 -- LOOP GAMBAR (tiap frame)
 -- =========================================================
 local sendTimer = 0
+local revPhase = 0     -- untuk getaran nada masa rev
 
 RunService.RenderStepped:Connect(function(dt)
 	local state = ClientState
 	local myId = state.myUserId
+	revPhase += dt
 
 	-- ===== hitung sudut wheelie motor sendiri =====
 	local selfSpeed = state.selfSpeed or 0
@@ -181,19 +199,26 @@ RunService.RenderStepped:Connect(function(dt)
 			+ Config.Track.Right * (lane * Config.Track.LaneGap)
 		local base = CFrame.lookAt(pos, pos + Config.Track.Forward)
 
-		-- sudut wheelie motor ini
-		local angle
+		-- sudut wheelie + superman motor ini
+		local angle, tilt
 		if r.UserId == myId then
 			angle = myAngle
+			tilt = state.superman and Config.Superman.TiltAngle or 0
 		else
 			local cur = wheelieAngle[r.UserId] or 0
 			local goal = (r.Wheelie and 38) or 0
 			cur = cur + (goal - cur) * math.min(1, dt * 6)
 			wheelieAngle[r.UserId] = cur
 			angle = cur
+			tilt = r.Superman and Config.Superman.TiltAngle or 0
 		end
 
-		local cf = base * CFrame.Angles(math.rad(angle), 0, 0)
+		-- pitch = dongak wheelie + dongak superman (fly)
+		local cf = base * CFrame.Angles(math.rad(angle + tilt), 0, 0)
+		if tilt > 0 then
+			-- rasa "terbang": badan motor naik sikit dari aspal
+			cf = cf + Vector3.new(0, 1.2, 0)
+		end
 
 		spin[r.UserId] = (spin[r.UserId] or 0) + (r.Speed or 0) * dt * 0.6
 		BikeRenderer.update(bike, cf, spin[r.UserId])
@@ -205,9 +230,18 @@ RunService.RenderStepped:Connect(function(dt)
 
 		-- ===== suara mesin (hanya motor sendiri) =====
 		if r.UserId == myId then
-			if state.phase == "racing" then
+			local revving = state.rev
+			if state.phase == "racing" or revving then
 				if not bike.engine.IsPlaying then bike.engine:Play() end
-				bike.engine.PlaybackSpeed = 0.55 + (state.selfRpm or 0) * 1.4
+				if revving then
+					-- REV: nada naik-turun cepat + kuat -> motor BISING
+					bike.engine.PlaybackSpeed = Config.Rev.PitchBase
+						+ math.sin(revPhase * 22) * Config.Rev.PitchWave
+					bike.engine.Volume = Config.Rev.Volume
+				else
+					bike.engine.PlaybackSpeed = 0.55 + (state.selfRpm or 0) * 1.4
+					bike.engine.Volume = 0.6
+				end
 			else
 				if bike.engine.IsPlaying then bike.engine:Stop() end
 			end
@@ -268,6 +302,8 @@ RunService.RenderStepped:Connect(function(dt)
 			Wheelie   = state.wheelie,
 			ShiftUp   = state.shiftUp,
 			ShiftDown = state.shiftDown,
+			Rev       = state.rev,
+			Superman  = state.superman,
 		})
 		state.shiftUp = false
 		state.shiftDown = false
@@ -284,4 +320,6 @@ player.CharacterAdded:Connect(function()
 	hidden = false
 	ClientState.throttle = false
 	ClientState.wheelie = false
+	ClientState.rev = false
+	ClientState.superman = false
 end)

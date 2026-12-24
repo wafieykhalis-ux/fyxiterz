@@ -86,6 +86,24 @@ Config.Wheelie = {
 }
 
 -- =========================================================
+-- SUPERMAN / FLY (baring ke depan macam superman) + tolak laju
+-- =========================================================
+Config.Superman = {
+	AccelBonus    = 0.08,   -- +8% tarikan masa superman
+	MaxSpeedBonus = 0.05,   -- +5% had laju
+	TiltAngle     = 24,     -- badan motor dongak (derajat)
+}
+
+-- =========================================================
+-- REV (rem motor supaya bising)
+-- =========================================================
+Config.Rev = {
+	Volume    = 0.9,        -- kuat bunyi masa rem
+	PitchBase = 1.6,        -- rendah nada masa rem
+	PitchWave = 0.35,       -- getaran nada (naik-turun)
+}
+
+-- =========================================================
 -- DAFTAR MOTOR (harga & top speed mengikuti game aslinya)
 --   Top speed dihitung dalam KPH (di Roblox 1 stud/s ~ 1 km/jam)
 -- =========================================================

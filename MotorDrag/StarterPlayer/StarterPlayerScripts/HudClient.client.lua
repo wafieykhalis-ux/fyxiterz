@@ -8,13 +8,15 @@
 	 - Nama motor + waktu terbaik
 	 - Countdown 3-2-1-GO (tengah)
 	 - Speedometer + gigi + bar RPM (bawah tengah)
-	 - Tombol buat HP: GAS, WHEELIE, gigi naik/turun, RACE
+	 - Tombol buat HP: GAS, WHEELIE, REM (rev), SUPERMAN/fly, gigi naik/turun, RACE
+	   (di PC/laptop tombol ini HILANG, diganti tombol keyboard)
 	 - Popup pesan & panel hasil balapan
 	 - Tombol toko (SHOP) & papan peringkat (RANK)
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
@@ -22,6 +24,12 @@ local ClientState = require(script.Parent:WaitForChild("ClientState"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+-- deteksi peranti: HP/tablet = tombol di layar, PC/laptop = tombol di keyboard
+local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+-- daftar tombol yang HANYA muncul di HP/tablet
+local mobileControls = {}
 
 -- =========================================================
 -- WARNA & BANTUAN
@@ -220,26 +228,49 @@ newButton("RankBtn", gui, UDim2.new(0, 92, 0, 40), UDim2.new(1, -204, 0, 12), "R
 	ClientState.openBoard:Fire()
 end, 16)
 
--- ==== Tombol gas & wheelie (kiri bawah) ====
-newHoldButton("GasBtn", gui, UDim2.new(0, 110, 0, 110), UDim2.new(0, 20, 1, -130), "GAS", C.green,
+-- ==== Tombol gas & wheelie (kiri bawah, HANYA di HP) ====
+local gasBtn = newHoldButton("GasBtn", gui, UDim2.new(0, 110, 0, 110), UDim2.new(0, 20, 1, -130), "GAS", C.green,
 	function() ClientState.throttle = true end,
 	function() ClientState.throttle = false end)
+table.insert(mobileControls, gasBtn)
 
-newHoldButton("WheelieBtn", gui, UDim2.new(0, 92, 0, 92), UDim2.new(0, 142, 1, -122), "WHEELIE", Color3.fromRGB(200, 120, 40),
+local wheelieBtn = newHoldButton("WheelieBtn", gui, UDim2.new(0, 92, 0, 92), UDim2.new(0, 142, 1, -122), "WHEELIE", Color3.fromRGB(200, 120, 40),
 	function() ClientState.wheelie = true end,
 	function() ClientState.wheelie = false end)
+table.insert(mobileControls, wheelieBtn)
 
--- ==== Tombol gigi (kanan bawah) ====
-newButton("ShiftUpBtn", gui, UDim2.new(0, 84, 0, 66), UDim2.new(1, -104, 1, -78), "NAIK\nGIGI ▲", Color3.fromRGB(60, 110, 200), function()
+-- ==== Tombol REM (rev bising) & SUPERMAN/FLY (HANYA di HP) ====
+local revBtn = newHoldButton("RevBtn", gui, UDim2.new(0, 110, 0, 78), UDim2.new(0, 20, 1, -292), "REM  (rev)", Color3.fromRGB(210, 90, 60),
+	function() ClientState.rev = true end,
+	function() ClientState.rev = false end)
+table.insert(mobileControls, revBtn)
+
+local supermanBtn = newHoldButton("SupermanBtn", gui, UDim2.new(0, 92, 0, 92), UDim2.new(0, 142, 1, -224), "SUPERMAN", Color3.fromRGB(150, 90, 220),
+	function() ClientState.superman = true end,
+	function() ClientState.superman = false end)
+table.insert(mobileControls, supermanBtn)
+
+-- ==== Tombol gigi (kanan bawah, HANYA di HP) ====
+local shiftUpBtn = newButton("ShiftUpBtn", gui, UDim2.new(0, 84, 0, 66), UDim2.new(1, -104, 1, -78), "NAIK\nGIGI ▲", Color3.fromRGB(60, 110, 200), function()
 	ClientState.shiftUp = true
 end, 15)
-newButton("ShiftDownBtn", gui, UDim2.new(0, 84, 0, 66), UDim2.new(1, -104, 1, -150), "TURUN\nGIGI ▼", C.panel, function()
+table.insert(mobileControls, shiftUpBtn)
+
+local shiftDownBtn = newButton("ShiftDownBtn", gui, UDim2.new(0, 84, 0, 66), UDim2.new(1, -104, 1, -150), "TURUN\nGIGI ▼", C.panel, function()
 	ClientState.shiftDown = true
 end, 15)
+table.insert(mobileControls, shiftDownBtn)
 
 -- ==== Hint (bawah, saat idle) ====
+-- teks berbeda mengikut peranti
+local hintText
+if isMobile then
+	hintText = "HP/Tablet: pakai tombol di layar (GAS, WHEELIE, REM, SUPERMAN, gigi)"
+else
+	hintText = "PC/Laptop: Space=gas, E/Q=gigi, T=wheelie, R=rem(rev), F=superman/fly"
+end
 local hintLabel = newLabel("Hint", gui, UDim2.new(1, 0, 0, 24), UDim2.new(0, 0, 1, -24),
-	"PC: Space = gas, E/Q = gigi, T = wheelie   |   HP: pakai tombol di layar", 14, C.dim)
+	hintText, 14, C.dim)
 
 -- ==== Panel HASIL balapan ====
 local resultPanel = newFrame("ResultPanel", gui, UDim2.new(0, 380, 0, 300), UDim2.new(0.5, -190, 0.5, -150), C.bg)
@@ -310,6 +341,11 @@ RunService.RenderStepped:Connect(function()
 
 	-- ---- fase balapan ----
 	local racing = (st.phase == "countdown" or st.phase == "racing")
+
+	-- tombol kendali hanya muncul di HP/tablet (di PC pakai keyboard)
+	for _, b in ipairs(mobileControls) do
+		b.Visible = isMobile
+	end
 
 	raceBtn.Visible = (st.phase == "idle")
 	hintLabel.Visible = (st.phase == "idle")

@@ -76,6 +76,8 @@ local function buildRacer(player)
 		shiftUp     = false,
 		shiftDown   = false,
 		wheelie     = false,
+		superman    = false,
+		rev         = false,
 		boostTime   = 0,
 		finished    = false,
 		finishTime  = 0,
@@ -105,6 +107,8 @@ local function broadcastState(phaseName, countdown)
 			Rpm       = r.rpm,
 			Boost     = r.boostTime > 0,
 			Wheelie   = r.wheelie,
+			Superman  = r.superman,
+			Rev       = r.rev,
 			Finished  = r.finished,
 			Time      = r.finishTime,
 			Lane      = r.lane,
@@ -158,15 +162,18 @@ local function stepRacers(dt, startClock)
 			local launch = (rpm < 0.4) and stats.Launch or 1
 			local boost  = (r.boostTime > 0) and (1 + Config.Physics.PerfectShiftBoost) or 1
 			local wheelieBonus = (r.wheelie and rpm > 0.2) and (1 + Config.Wheelie.AccelBonus) or 1
+			local supermanBonus = r.superman and (1 + Config.Superman.AccelBonus) or 1
 
-			local accel = stats.Accel * gear.Power * pf * launch * boost * wheelieBonus
+			local accel = stats.Accel * gear.Power * pf * launch * boost * wheelieBonus * supermanBonus
 			local drag  = r.speed * stats.Drag
 			r.speed += (accel - drag) * dt
 		else
 			r.speed -= (r.speed * stats.Drag) * dt
 		end
 
+		-- had laju: superman/fly naikkan sikit supaya motor lebih laju
 		local cap = gear.MaxSpeed * Config.Physics.RedlineFactor
+		if r.superman then cap *= (1 + Config.Superman.MaxSpeedBonus) end
 		if r.speed > cap then r.speed = cap end
 		if r.speed < 0 then r.speed = 0 end
 
@@ -363,6 +370,8 @@ Input.OnServerEvent:Connect(function(player, payload)
 
 	if payload.Throttle ~= nil then racer.throttle = payload.Throttle == true end
 	if payload.Wheelie   ~= nil then racer.wheelie   = payload.Wheelie == true end
+	if payload.Rev       ~= nil then racer.rev       = payload.Rev == true end
+	if payload.Superman  ~= nil then racer.superman  = payload.Superman == true end
 	if payload.ShiftUp   then racer.shiftUp   = true end
 	if payload.ShiftDown then racer.shiftDown = true end
 end)

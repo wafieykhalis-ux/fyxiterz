@@ -17,6 +17,11 @@ local ClientState = {
 	wheelie   = false,    -- tombol wheelie ditahan?
 	shiftUp   = false,    -- minta naik gigi (sekali tekan)
 	shiftDown = false,    -- minta turun gigi (sekali tekan)
+	rev       = false,    -- tombol REM (rev) ditahan -> motor bising
+	superman  = false,    -- tombol SUPERMAN/FLY ditahan -> baring + laju sikit
+
+	-- ==== deteksi peranti (diisi RaceClient) ====
+	isMobile  = false,    -- true = HP/tablet (tombol layar), false = PC/laptop (tombol keyboard)
 
 	-- ==== status balapan (diisi server, dibaca UI) ====
 	phase     = "idle",   -- "idle" | "countdown" | "racing" | "busy"
