@@ -234,9 +234,16 @@ RunService.RenderStepped:Connect(function(dt)
 			if state.phase == "racing" or revving then
 				if not bike.engine.IsPlaying then bike.engine:Play() end
 				if revving then
-					-- REV: nada naik-turun cepat + kuat -> motor BISING
+					-- REV: nada ikut RPM + gigi, tambah getaran -> motor BISING
+					local rpmNow = math.clamp(state.selfRpm or 0, 0, 1)
+					local gear = state.selfGear or 1
+					local gearCount = math.max(1, state.selfGearCount or 1)
+					local gearT = (gearCount > 1) and ((gear - 1) / (gearCount - 1)) or 0
+
 					bike.engine.PlaybackSpeed = Config.Rev.PitchBase
-						+ math.sin(revPhase * 22) * Config.Rev.PitchWave
+						+ rpmNow * Config.Rev.RpmInfluence          -- (A) ikut RPM
+						+ gearT * Config.Rev.GearInfluence          -- (B) ikut gigi
+						+ math.sin(revPhase * Config.Rev.WaveSpeed) * Config.Rev.PitchWave
 					bike.engine.Volume = Config.Rev.Volume
 				else
 					bike.engine.PlaybackSpeed = 0.55 + (state.selfRpm or 0) * 1.4

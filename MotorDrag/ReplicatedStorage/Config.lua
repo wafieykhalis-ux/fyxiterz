@@ -96,11 +96,15 @@ Config.Superman = {
 
 -- =========================================================
 -- REV (rem motor supaya bising)
+--   Nada rem ikut 2 benda sekaligus: RPM motor + gigi semasa.
 -- =========================================================
 Config.Rev = {
-	Volume    = 0.9,        -- kuat bunyi masa rem
-	PitchBase = 1.6,        -- rendah nada masa rem
-	PitchWave = 0.35,       -- getaran nada (naik-turun)
+	Volume        = 0.9,    -- kuat bunyi masa rem
+	PitchBase     = 1.4,    -- nada asas masa rem (tinggi = makin nyaring)
+	PitchWave     = 0.3,    -- getaran nada bising (naik-turun)
+	WaveSpeed     = 22,     -- kecepatan getaran bising
+	RpmInfluence  = 0.7,    -- (A) makin kuat nada ikut RPM motor masa rem
+	GearInfluence = 0.3,    -- (B) makin tinggi nada ikut gigi semasa
 }
 
 -- =========================================================

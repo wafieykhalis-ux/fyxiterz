@@ -183,7 +183,8 @@ Semua angka ada di **ReplicatedStorage → Config**:
 - Mau motor lebih cepat? Ubah `Config.Bikes[...].Gears` (bagian `MaxSpeed`).
 - Mau RM lebih banyak? Ubah `Config.Income.PerTier`.
 - Mau wheelie lebih gampang / sudut sagat beda? Ubah `Config.Wheelie`.
-- Mau rev lebih kuat / nada beda? Ubah `Config.Rev` (`Volume`, `PitchBase`, `PitchWave`).
+- Mau rev lebih kuat / nada beda? Ubah `Config.Rev`.
+  Nada rem ikut **RPM** (`RpmInfluence`) **dan gigi** (`GearInfluence`); atur `PitchBase`, `PitchWave`, `WaveSpeed` juga.
 - Mau superman lebih nendang? Ubah `Config.Superman` (`AccelBonus`, `MaxSpeedBonus`, `TiltAngle`).
 - Harga upgrade? Ubah `Config.Upgrades`.
 
